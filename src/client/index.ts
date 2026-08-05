@@ -174,13 +174,9 @@ export class SmartLeadClient extends BaseSmartLeadClient {
     campaignId: number,
     params?: { limit?: number; offset?: number; search?: string; status?: string }
   ) {
-    const leadsParams = params
-      ? {
-          campaign_id: campaignId,
-          ...params,
-        }
-      : { campaign_id: campaignId };
-    return this.leads.listLeadsByCampaign(campaignId, leadsParams);
+    // campaign_id belongs in the URL path only. Duplicating it into the query
+    // string makes the API reject the request with '"campaign_id" is not allowed'.
+    return this.leads.listLeadsByCampaign(campaignId, params ?? {});
   }
   async fetchLeadCategories() {
     return this.leads.fetchLeadCategories();

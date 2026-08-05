@@ -55,10 +55,13 @@ export class LeadClient extends BaseSmartLeadClient {
    */
   async listLeadsByCampaign(
     campaignId: number,
-    params?: ListLeadsByCampaignRequest
+    params?: Partial<ListLeadsByCampaignRequest>
   ): Promise<SuccessResponse> {
+    // campaign_id lives in the URL path; sending it again as a query param
+    // makes the API return 400 '"campaign_id" is not allowed'. Strip it.
+    const { campaign_id: _ignored, ...queryParams } = params ?? {};
     const response = await this.withRetry(
-      () => this.apiClient.get(`/campaigns/${campaignId}/leads`, { params }),
+      () => this.apiClient.get(`/campaigns/${campaignId}/leads`, { params: queryParams }),
       'list leads by campaign'
     );
     return response.data;
@@ -79,8 +82,11 @@ export class LeadClient extends BaseSmartLeadClient {
    * Fetch lead by email address
    */
   async fetchLeadByEmail(email: string): Promise<SuccessResponse> {
+    // SmartLead's lead-by-email lookup is `GET /leads/?email=...`.
+    // (`/leads/email` is parsed by the API as `/leads/{lead_id}` with
+    // lead_id="email", which returns 400 '"leadId" must be a number'.)
     const response = await this.withRetry(
-      () => this.apiClient.get('/leads/email', { params: { email } }),
+      () => this.apiClient.get('/leads/', { params: { email } }),
       'fetch lead by email'
     );
     return response.data;

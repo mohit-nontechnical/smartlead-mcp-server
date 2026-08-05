@@ -140,11 +140,43 @@ export class CampaignManagementClient extends BaseSmartLeadClient {
   async getCampaignsWithAnalytics(
     params?: GetCampaignsWithAnalyticsRequest
   ): Promise<SuccessResponse> {
-    const response = await this.withRetry(
-      () => this.apiClient.get('/campaigns/analytics', { params }),
-      'get campaigns with analytics'
+    // SmartLead has no bulk `/campaigns/analytics` endpoint — that path is
+    // parsed as `/campaigns/{campaign_id}` with campaign_id="analytics" and
+    // returns 400 '"campaign_id" must be a number'. Compose the result from
+    // the campaign list + per-campaign `/campaigns/{id}/analytics` instead.
+    const listResponse = await this.withRetry(
+      () =>
+        this.apiClient.get('/campaigns', {
+          params: params?.client_id ? { client_id: params.client_id } : undefined,
+        }),
+      'get campaigns with analytics (list)'
     );
-    return response.data;
+    let campaigns: any[] = Array.isArray(listResponse.data) ? listResponse.data : [];
+    if (params?.status) {
+      campaigns = campaigns.filter(
+        (c) => String(c.status).toUpperCase() === String(params.status).toUpperCase()
+      );
+    }
+    const withAnalytics = await Promise.all(
+      campaigns.map(async (campaign) => {
+        try {
+          const analyticsResponse = await this.withRetry(
+            () =>
+              this.apiClient.get(`/campaigns/${campaign.id}/analytics`, {
+                params:
+                  params?.start_date || params?.end_date
+                    ? { start_date: params.start_date, end_date: params.end_date }
+                    : undefined,
+              }),
+            `get analytics for campaign ${campaign.id}`
+          );
+          return { ...campaign, analytics: analyticsResponse.data };
+        } catch {
+          return { ...campaign, analytics: null };
+        }
+      })
+    );
+    return withAnalytics as unknown as SuccessResponse;
   }
 
   /**
