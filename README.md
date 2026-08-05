@@ -1,3 +1,15 @@
+> ## ⚠️ Maintained fork — fixes three broken tools
+>
+> The upstream repo ([LeadMagic/smartlead-mcp-server](https://github.com/LeadMagic/smartlead-mcp-server)) was archived in February 2026 and the npm package (`smartlead-mcp-by-leadmagic@1.6.2`) is no longer updated. The published version ships with three tools that return **HTTP 400 on every call** because they hit wrong SmartLead API paths:
+>
+> | Tool | Error | Cause |
+> |---|---|---|
+> | `smartlead_fetch_lead_by_email` | `"leadId" must be a number` | called `GET /leads/email` instead of `GET /leads/?email=` |
+> | `smartlead_list_leads_by_campaign` | `"campaign_id" is not allowed` | duplicated `campaign_id` into query params on top of the URL path |
+> | `smartlead_get_campaigns_with_analytics` | `"campaign_id" must be a number` | called nonexistent `/campaigns/analytics` |
+>
+> This fork fixes all three (see commit history), verified against a live SmartLead account. To use it: clone, `npm install`, `npx tsc && chmod +x dist/index.js`, then point your MCP client at `node <path>/dist/index.js` with `SMARTLEAD_API_KEY` in the env. (The build script expects `bun`; plain `tsc` works fine.)
+
 # 💜 SmartLead MCP Server - Cold Email Automation for AI
 
 <div align="center">
